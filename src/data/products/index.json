@@ -1,0 +1,38 @@
+[
+ {
+  "product": "MPC",
+  "file": "MPC.json",
+  "questions": 33,
+  "choices": 316,
+  "effectiveStart": "2004-05-01",
+  "effectiveEnd": "2005-04-01",
+  "regions": [
+   "US / Canada",
+   "International",
+   "Australia",
+   "Hong Kong",
+   "International Subsidiary",
+   "Europe",
+   "United Kingdom",
+   "China"
+  ]
+ },
+ {
+  "product": "SPC",
+  "file": "SPC.json",
+  "questions": 73,
+  "choices": 506,
+  "effectiveStart": "2007-05-01",
+  "effectiveEnd": "2008-04-30",
+  "regions": [
+   "US / Canada / Mexico",
+   "International",
+   "Australia",
+   "Hong Kong",
+   "Europe",
+   "Europe Indirect (Distributor)",
+   "United Kingdom",
+   "China (Includes 17% VAT)"
+  ]
+ }
+]
