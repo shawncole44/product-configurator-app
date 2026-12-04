@@ -14,6 +14,9 @@ type View =
   | { name: "pick"; quoteId: string }
   | { name: "configure"; quoteId: string; unit: Unit; isNew: boolean };
 
+// Inside a sandboxed preview frame, printing and downloads are blocked.
+const framed = (() => { try { return window.top !== window.self; } catch { return true; } })();
+
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 
 function totalsText(q: Quote): string {
@@ -263,8 +266,14 @@ function QuoteView(props: { quote: Quote; onChange: (q: Quote) => void; onAddUni
           </label>
         </div>
         <div className="toolbar no-print">
-          <button className="ghost" onClick={() => window.print()}>Print / PDF</button>
-          <button className="ghost" onClick={exportCsv}>Export CSV</button>
+          {framed ? (
+            <span className="muted small-note">Print and CSV export work when the app runs on its own page.</span>
+          ) : (
+            <>
+              <button className="ghost" onClick={() => window.print()}>Print / PDF</button>
+              <button className="ghost" onClick={exportCsv}>Export CSV</button>
+            </>
+          )}
           <button className="primary" onClick={props.onAddUnit}>Add unit</button>
         </div>
       </div>

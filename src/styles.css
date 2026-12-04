@@ -160,3 +160,4 @@ table.lines { width: 100%; border-collapse: collapse; font-size: 15px; }
   .lines .hidden-line { display: none; }
 }
 .choice-input .stepper input { min-width: 0; width: 56px; border: 0; border-radius: 0; padding: 0; }
+.small-note { font-size: 13px; max-width: 220px; align-self: center; }
