@@ -161,3 +161,28 @@ table.lines { width: 100%; border-collapse: collapse; font-size: 15px; }
 }
 .choice-input .stepper input { min-width: 0; width: 56px; border: 0; border-radius: 0; padding: 0; }
 .small-note { font-size: 13px; max-width: 220px; align-self: center; }
+.pills { display: flex; gap: 8px; margin-left: auto; }
+.pills + .crumb { margin-left: 0; }
+.pill { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 12px; }
+.pill.offline { background: #ffd58a; color: #4a3000; }
+.topbar button.pill.update { background: #fff; color: var(--brand); min-height: 32px; }
+.offline-card { margin-top: 24px; }
+.offline-card h3 { margin-top: 0; }
+.checks { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.checks li { padding-left: 28px; position: relative; color: var(--muted); }
+.checks li::before { content: ""; position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #b6c0cc; }
+.checks li.ok { color: var(--ink); }
+.checks li.ok::before { background: #16a34a; border-color: #16a34a; }
+.file-btn { display: inline-flex; align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 0 16px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.file-btn input { display: none; }
+.product-grid.small .tag { align-self: flex-start; margin-left: 0; }
+@media print {
+  @page { margin: 16mm 14mm; }
+  .print-head { margin-bottom: 18px; }
+  .print-head h1 { font-size: 26px; margin-bottom: 8px; }
+  .print-head th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 16px 2px 0; font-size: 13px; }
+  .print-head td { font-size: 14px; }
+  .unit { break-inside: auto; }
+  .lines tr { break-inside: avoid; }
+  .summary { break-inside: avoid; }
+}

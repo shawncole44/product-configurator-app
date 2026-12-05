@@ -14,6 +14,8 @@ type View =
   | { name: "pick"; quoteId: string }
   | { name: "configure"; quoteId: string; unit: Unit; isNew: boolean };
 
+import { applyUpdate, usePwa } from "./pwa";
+
 // Inside a sandboxed preview frame, printing and downloads are blocked.
 const framed = (() => { try { return window.top !== window.self; } catch { return true; } })();
 
@@ -54,6 +56,7 @@ export function App() {
     <div className="app">
       <header className="topbar no-print">
         <button className="brand" onClick={() => setView({ name: "home" })}>Product Configurator</button>
+        <StatusPills />
         {quote && view.name !== "home" && (
           <button className="crumb" onClick={() => setView({ name: "quote", quoteId: quote.id })}>
             {quote.customer || "Untitled quote"} · {totalsText(quote)}
@@ -71,6 +74,16 @@ export function App() {
               setView({ name: "pick", quoteId: q.id });
             }}
             onDelete={remove}
+            onImport={(incoming) => {
+              const byId = new Map(quotes.map((q) => [q.id, q]));
+              for (const q of incoming) {
+                const cur = byId.get(q.id);
+                if (!cur || cur.updatedAt < q.updatedAt) byId.set(q.id, q);
+              }
+              const next = [...byId.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+              setQuotes(next);
+              saveQuotes(next);
+            }}
           />
         )}
         {view.name === "quote" && quote && (
@@ -108,7 +121,7 @@ export function App() {
   );
 }
 
-function Home(props: { quotes: Quote[]; onOpen: (id: string) => void; onNew: () => void; onDelete: (id: string) => void }) {
+function Home(props: { quotes: Quote[]; onOpen: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; onImport: (q: Quote[]) => void }) {
   return (
     <div className="page">
       <div className="page-head">
@@ -137,7 +150,75 @@ function Home(props: { quotes: Quote[]; onOpen: (id: string) => void; onNew: () 
           ))}
         </div>
       )}
+      <OfflineCard quotes={props.quotes} onImport={props.onImport} />
       <ProductsInfo />
+    </div>
+  );
+}
+
+function StatusPills() {
+  const pwa = usePwa();
+  return (
+    <span className="pills">
+      {!pwa.online && <span className="pill offline">Offline</span>}
+      {pwa.updateReady && (
+        <button className="pill update" onClick={applyUpdate}>Update ready · Reload</button>
+      )}
+    </span>
+  );
+}
+
+function download(name: string, text: string, type: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function OfflineCard(props: { quotes: Quote[]; onImport: (q: Quote[]) => void }) {
+  const pwa = usePwa();
+  const [msg, setMsg] = useState<string | null>(null);
+  if (pwa.framed) {
+    return (
+      <div className="card offline-card">
+        <h3>Offline use</h3>
+        <p className="muted">This is a preview. Offline use, saving, print and export work when the app is opened from its own site and added to the Home Screen.</p>
+      </div>
+    );
+  }
+  const exportAll = () => {
+    const stamp = new Date().toLocaleDateString("en-CA");
+    download(`configurator-quotes-${stamp}.json`, JSON.stringify({ app: "product-configurator", exportedAt: new Date().toISOString(), quotes: props.quotes }, null, 1), "application/json");
+  };
+  const importFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const qs: Quote[] = Array.isArray(data) ? data : data.quotes;
+      if (!Array.isArray(qs) || qs.some((q) => typeof q.id !== "string" || !Array.isArray(q.units))) throw new Error();
+      props.onImport(qs);
+      setMsg(`Restored ${qs.length} quote${qs.length === 1 ? "" : "s"}.`);
+    } catch {
+      setMsg("That file is not a quotes backup from this app.");
+    }
+  };
+  return (
+    <div className="card offline-card">
+      <h3>Offline use</h3>
+      <ul className="checks">
+        <li className={pwa.offlineReady ? "ok" : ""}>{pwa.offlineReady ? "App saved on this device: it opens and works with no connection." : "Saving the app for offline use…"}</li>
+        <li className={pwa.installed ? "ok" : ""}>{pwa.installed ? "Running from the Home Screen." : "On iPad: tap Share, then Add to Home Screen, and open it from there."}</li>
+        <li className={pwa.storagePersisted ? "ok" : ""}>{pwa.storagePersisted ? "Quotes are kept in protected storage on this device." : "Quotes are saved on this device. Back them up from time to time."}</li>
+      </ul>
+      <div className="toolbar">
+        <button className="ghost" onClick={exportAll} disabled={!props.quotes.length}>Back up quotes</button>
+        <label className="ghost file-btn">
+          Restore from backup
+          <input type="file" accept="application/json,.json" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      {msg && <p className="muted">{msg}</p>}
     </div>
   );
 }
@@ -245,17 +326,23 @@ function QuoteView(props: { quote: Quote; onChange: (q: Quote) => void; onAddUni
         rows.push([String(i + 1), u.product, r.name, l.code, l.description, String(l.quantity ?? ""), String(l.listPrice ?? ""), String(l.extended), r.currency, l.onProforma ? "Y" : "N"]);
     });
     const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = `${q.customer || "quote"}-${q.reference || q.id}.csv`;
-    a.click();
+    download(`${q.customer || "quote"}-${q.reference || q.id}.csv`, csv, "text/csv");
   };
 
   return (
     <div className="page quote">
       <div className="page-head">
-        <h1 className="print-only">Quotation</h1>
-        <div className="quote-fields">
+        <div className="print-only print-head">
+          <h1>Quotation</h1>
+          <table>
+            <tbody>
+              <tr><th>Customer</th><td>{q.customer || "—"}</td></tr>
+              {q.reference && <tr><th>Reference</th><td>{q.reference}</td></tr>}
+              <tr><th>Date</th><td>{fmtDate(new Date().toISOString())}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="quote-fields no-print">
           <label className="field">
             <span>Customer</span>
             <input value={q.customer} placeholder="Customer name" onChange={(e) => props.onChange({ ...q, customer: e.target.value })} />
