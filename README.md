@@ -35,6 +35,28 @@ npm run build                       # static site in dist/ (deploy anywhere; off
 npm run build:single                # one self-contained HTML file in dist-single/
 ```
 
+## Offline use on the iPad
+
+The app is built to run with no connection at customer sites:
+
+- `npm run build` writes `dist/sw.js`, a service worker that precaches every file of the app (code, styles,
+  icons and all product rules), versioned by a hash of their contents.
+- Open the site once with a connection, then on the iPad tap Share > Add to Home Screen and launch it from
+  the Home Screen. From then on it opens and runs fully offline: configure, quote, print/PDF, CSV export.
+- Quotes are saved on the device (localStorage, persistent storage requested). Home > Offline use has
+  Back up quotes (JSON file) and Restore from backup (merges by quote, newest wins).
+- When a new version is deployed, the app downloads it in the background the next time it is online and shows
+  "Update ready · Reload" in the top bar. Nothing changes mid-quote unless the user taps it.
+- Offline support needs https (or localhost). It is turned off inside sandboxed preview frames.
+
+## Hosting
+
+`dist/` is a static site: any static host with https works. The build does not need Python, because
+`src/data/products/*.json` is committed; re-run `npm run import` only when a workbook changes.
+Build command `npm run build`, output folder `dist`. Because the workbooks hold internal pricing, put the site
+behind sign-in (for example Cloudflare Pages with Cloudflare Access). Sign-in is only needed when online;
+the installed app keeps working offline.
+
 ## Adding or updating a product
 
 Drop the workbook into `workbooks/`, run `npm run import`, then `npm run fixtures && npm test`.
@@ -48,7 +70,7 @@ Choose One questions are answered automatically, quantity 0 = not selected, RFQ 
 
 ## Roadmap
 
-1. Prototype (this): configure, price, quote, print, offline. Quotes stored on the device.
+1. Prototype (this): configure, price, quote, print, fully offline PWA. Quotes stored on the device.
 2. Backend: sign-in, shared saved quotes, price books with effective dates, admin workbook upload.
 3. Full quoting: charge types (one-time, annual recurring, subscription), services priced by formula,
    maintenance terms and escalators, SaaS, discounts with approval; one-time / ARR / TCV totals.
